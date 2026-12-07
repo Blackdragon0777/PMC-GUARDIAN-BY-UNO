@@ -10,11 +10,15 @@ const {
 const memberJoin = require('./events/memberJoin');
 const memberLeave = require('./events/memberLeave');
 const messageLogs = require('./events/messageLogs');
+const interactionCreate = require('./events/interactionCreate');
 
 // Security modules
 const antiRaid = require('./security/antiRaid');
 const antiFlood = require('./security/antiFlood');
 const nsfwDetection = require('./security/nsfwDetection');
+
+// Command handler
+const commandHandler = require('./handlers/commandHandler');
 
 // Initialize bot
 const client = new Client({
@@ -26,10 +30,14 @@ const client = new Client({
     ]
 });
 
+// Load commands
+commandHandler(client);
+
 // Activate event modules
 memberJoin(client);
 memberLeave(client);
 messageLogs(client);
+interactionCreate(client);
 
 // Activate security modules
 antiRaid(client);
@@ -53,6 +61,7 @@ client.once(Events.ClientReady, (bot) => {
     console.log('Content Moderation: ACTIVE');
     console.log('Blacklist Monitoring: ACTIVE');
     console.log('Message Logging: ACTIVE');
+    console.log('Moderation Commands: LOADED');
     console.log('================================');
 
     client.user.setActivity('PMC Server Security', {
