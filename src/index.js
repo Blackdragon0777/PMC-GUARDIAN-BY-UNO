@@ -9,6 +9,7 @@ const {
 // Event modules
 const memberJoin = require('./events/memberJoin');
 const memberLeave = require('./events/memberLeave');
+const messageLogs = require('./events/messageLogs');
 
 // Security modules
 const antiRaid = require('./security/antiRaid');
@@ -28,6 +29,7 @@ const client = new Client({
 // Activate event modules
 memberJoin(client);
 memberLeave(client);
+messageLogs(client);
 
 // Activate security modules
 antiRaid(client);
@@ -49,6 +51,8 @@ client.once(Events.ClientReady, (bot) => {
     console.log('Anti-Raid Protection: ACTIVE');
     console.log('Anti-Flood Protection: ACTIVE');
     console.log('Content Moderation: ACTIVE');
+    console.log('Blacklist Monitoring: ACTIVE');
+    console.log('Message Logging: ACTIVE');
     console.log('================================');
 
     client.user.setActivity('PMC Server Security', {
