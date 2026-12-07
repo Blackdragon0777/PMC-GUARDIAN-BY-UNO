@@ -1,0 +1,16 @@
+{
+  "name": "pmc-guardian-by-uno",
+  "version": "1.0.0",
+  "description": "Advanced Discord Security and Moderation Bot",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "discord.js": "^14.19.3",
+    "dotenv": "^16.4.7"
+  }
+}
