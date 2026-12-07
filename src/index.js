@@ -13,6 +13,7 @@ const memberLeave = require('./events/memberLeave');
 // Security modules
 const antiRaid = require('./security/antiRaid');
 const antiFlood = require('./security/antiFlood');
+const nsfwDetection = require('./security/nsfwDetection');
 
 // Initialize bot
 const client = new Client({
@@ -31,6 +32,7 @@ memberLeave(client);
 // Activate security modules
 antiRaid(client);
 antiFlood(client);
+nsfwDetection(client);
 
 // Bot startup
 client.once(Events.ClientReady, (bot) => {
@@ -46,6 +48,7 @@ client.once(Events.ClientReady, (bot) => {
     console.log('Alternative Detection: ACTIVE');
     console.log('Anti-Raid Protection: ACTIVE');
     console.log('Anti-Flood Protection: ACTIVE');
+    console.log('Content Moderation: ACTIVE');
     console.log('================================');
 
     client.user.setActivity('PMC Server Security', {
