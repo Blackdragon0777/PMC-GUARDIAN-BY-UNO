@@ -6,10 +6,13 @@ const {
     Events
 } = require('discord.js');
 
-// Security modules
+// Event modules
 const memberJoin = require('./events/memberJoin');
 const memberLeave = require('./events/memberLeave');
+
+// Security modules
 const antiRaid = require('./security/antiRaid');
+const antiFlood = require('./security/antiFlood');
 
 // Initialize bot
 const client = new Client({
@@ -21,10 +24,13 @@ const client = new Client({
     ]
 });
 
-// Activate security modules
+// Activate event modules
 memberJoin(client);
 memberLeave(client);
+
+// Activate security modules
 antiRaid(client);
+antiFlood(client);
 
 // Bot startup
 client.once(Events.ClientReady, (bot) => {
@@ -39,6 +45,7 @@ client.once(Events.ClientReady, (bot) => {
     console.log('Member Monitoring: ACTIVE');
     console.log('Alternative Detection: ACTIVE');
     console.log('Anti-Raid Protection: ACTIVE');
+    console.log('Anti-Flood Protection: ACTIVE');
     console.log('================================');
 
     client.user.setActivity('PMC Server Security', {
@@ -57,5 +64,5 @@ if (!process.env.DISCORD_TOKEN) {
     process.exit(1);
 }
 
-// Connect
+// Connect bot
 client.login(process.env.DISCORD_TOKEN);
