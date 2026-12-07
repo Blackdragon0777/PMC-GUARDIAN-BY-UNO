@@ -1,10 +1,39 @@
 const { Events } = require('discord.js');
 const { sendLog } = require('../logging/logger');
 const { analyzeAccount } = require('../security/altDetection');
+const { isBlacklisted } = require('../security/blacklist');
 
 module.exports = (client) => {
     client.on(Events.GuildMemberAdd, async (member) => {
         try {
+            // Check blacklist
+            if (isBlacklisted(member.id)) {
+                const report = [
+                    `**Member:** ${member.user.tag}`,
+                    `**User ID:** ${member.id}`,
+                    `**Server:** ${member.guild.name}`,
+                    `**Status:** Blacklisted user rejoined`,
+                    `**Action:** Staff review required`
+                ].join('\n');
+
+                await sendLog(
+                    client,
+                    'blacklist',
+                    'BLACKLISTED MEMBER DETECTED',
+                    report,
+                    0xFF0000
+                );
+
+                await sendLog(
+                    client,
+                    'securityAlerts',
+                    'BLACKLIST ALERT',
+                    report,
+                    0xFF0000
+                );
+            }
+
+            // Analyze account risk
             const result = analyzeAccount(member);
 
             const report = [
@@ -19,15 +48,8 @@ module.exports = (client) => {
                 `**Status:** ${result.requiresReview ? 'Flagged for review' : 'Monitored'}`
             ].join('\n');
 
-            // Log every new member
-            await sendLog(
-                client,
-                'memberJoin',
-                'NEW MEMBER JOINED',
-                report
-            );
+            await sendLog(client, 'memberJoin', 'NEW MEMBER JOINED', report);
 
-            // Log suspicious accounts
             if (result.requiresReview) {
                 await sendLog(
                     client,
@@ -46,7 +68,6 @@ module.exports = (client) => {
                 );
             }
 
-            // High-risk alert
             if (result.riskLevel === 'HIGH') {
                 await sendLog(
                     client,
@@ -56,7 +77,6 @@ module.exports = (client) => {
                     0xFF0000
                 );
             }
-
         } catch (error) {
             console.error('Member monitoring error:', error);
         }
