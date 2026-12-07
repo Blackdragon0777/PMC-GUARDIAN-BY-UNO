@@ -6,10 +6,12 @@ const {
     Events
 } = require('discord.js');
 
-// Import security events
+// Security modules
 const memberJoin = require('./events/memberJoin');
+const memberLeave = require('./events/memberLeave');
+const antiRaid = require('./security/antiRaid');
 
-// Initialize Discord client
+// Initialize bot
 const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
@@ -19,19 +21,24 @@ const client = new Client({
     ]
 });
 
-// Load member monitoring
+// Activate security modules
 memberJoin(client);
+memberLeave(client);
+antiRaid(client);
 
 // Bot startup
 client.once(Events.ClientReady, (bot) => {
     console.log('================================');
     console.log('PMC GUARDIAN BY UNO');
     console.log('================================');
-    console.log(`Bot Name: ${bot.user.tag}`);
+    console.log(`Bot: ${bot.user.tag}`);
     console.log(`Bot ID: ${bot.user.id}`);
     console.log(`Servers: ${bot.guilds.cache.size}`);
     console.log('Status: ONLINE');
+    console.log('================================');
     console.log('Member Monitoring: ACTIVE');
+    console.log('Alternative Detection: ACTIVE');
+    console.log('Anti-Raid Protection: ACTIVE');
     console.log('================================');
 
     client.user.setActivity('PMC Server Security', {
@@ -44,11 +51,11 @@ client.on(Events.Error, (error) => {
     console.error('Discord Error:', error);
 });
 
-// Validate token
+// Token validation
 if (!process.env.DISCORD_TOKEN) {
-    console.error('ERROR: DISCORD_TOKEN is missing!');
+    console.error('DISCORD_TOKEN is missing!');
     process.exit(1);
 }
 
-// Connect bot
+// Connect
 client.login(process.env.DISCORD_TOKEN);
