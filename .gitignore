@@ -1,3 +1,12 @@
+# PMC Guardian Security
+.env
+.env.*
+!.env.example
+node_modules/
+logs/
+*.log
+npm-debug.log*
+
 # Logs
 logs
 *.log
