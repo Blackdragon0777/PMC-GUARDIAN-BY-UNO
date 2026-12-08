@@ -1,123 +1,141 @@
-const {
-    SlashCommandBuilder,
-    PermissionFlagsBits,
-    EmbedBuilder
-} = require('discord.js');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 
-const {
-    getCase,
-    getUserCases
-} = require('../cases/caseStore');
+const dataDirectory = path.join(__dirname, '../../data');
+const casesPath = path.join(dataDirectory, 'cases.json');
 
-module.exports = {
-    data: new SlashCommandBuilder()
-        .setName('case')
-        .setDescription('View moderation cases and history.')
-        .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+if (!fs.existsSync(dataDirectory)) {
+    fs.mkdirSync(dataDirectory, { recursive: true });
+}
 
-        .addSubcommand(subcommand =>
-            subcommand
-                .setName('view')
-                .setDescription('View a specific moderation case.')
-                .addStringOption(option =>
-                    option
-                        .setName('case_id')
-                        .setDescription('The moderation case ID.')
-                        .setRequired(true)
-                )
-        )
+if (!fs.existsSync(casesPath)) {
+    fs.writeFileSync(casesPath, '[]');
+}
 
-        .addSubcommand(subcommand =>
-            subcommand
-                .setName('history')
-                .setDescription('View a member moderation history.')
-                .addUserOption(option =>
-                    option
-                        .setName('member')
-                        .setDescription('Member whose history you want to view.')
-                        .setRequired(true)
-                )
-        ),
+function loadCases() {
+    try {
+        const data = JSON.parse(
+            fs.readFileSync(casesPath, 'utf8')
+        );
 
-    async execute(interaction) {
-        const subcommand = interaction.options.getSubcommand();
+        return Array.isArray(data) ? data : [];
+    } catch (error) {
+        console.error('Case loading error:', error);
+        return [];
+    }
+}
 
-        if (subcommand === 'view') {
-            const caseId = interaction.options.getString('case_id');
-            const moderationCase = getCase(caseId);
+function saveCases(cases) {
+    const temporaryPath = `${casesPath}.tmp`;
 
-            if (!moderationCase ||
-                moderationCase.guildId !== interaction.guild.id) {
-                return interaction.reply({
-                    content: 'Moderation case not found.',
-                    ephemeral: true
-                });
+    fs.writeFileSync(
+        temporaryPath,
+        JSON.stringify(cases, null, 2)
+    );
+
+    fs.renameSync(temporaryPath, casesPath);
+}
+
+function createCase(data) {
+    const cases = loadCases();
+
+    const newCase = {
+        caseId: `CASE-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+        guildId: data.guildId,
+        guildName: data.guildName,
+        userId: data.userId,
+        username: data.username,
+        violation: data.violation,
+        action: data.action,
+        moderatorId: data.moderatorId || 'SYSTEM',
+        evidence: data.evidence || [],
+        duration: data.duration || null,
+        status: 'ACTIVE',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        timeline: [
+            {
+                event: 'CASE_CREATED',
+                details: 'Moderation case created.',
+                timestamp: new Date().toISOString()
             }
+        ]
+    };
 
-            const embed = new EmbedBuilder()
-                .setColor(0xDDAF53)
-                .setTitle('MODERATION CASE')
-                .addFields(
-                    { name: 'Case ID', value: moderationCase.caseId },
-                    { name: 'Member', value: moderationCase.username, inline: true },
-                    { name: 'User ID', value: moderationCase.userId, inline: true },
-                    { name: 'Action', value: moderationCase.action, inline: true },
-                    { name: 'Reason', value: moderationCase.violation },
-                    { name: 'Moderator ID', value: moderationCase.moderatorId },
-                    { name: 'Status', value: moderationCase.status },
-                    {
-                        name: 'Date Created',
-                        value: `<t:${Math.floor(new Date(moderationCase.createdAt).getTime() / 1000)}:F>`
-                    }
-                )
-                .setFooter({ text: 'PMC GUARDIAN BY UNO' })
-                .setTimestamp();
+    cases.push(newCase);
+    saveCases(cases);
 
-            return interaction.reply({
-                embeds: [embed],
-                ephemeral: true
-            });
-        }
+    return newCase;
+}
 
-        if (subcommand === 'history') {
-            const member = interaction.options.getUser('member');
+function getCase(caseId) {
+    return loadCases().find(
+        entry => entry.caseId === caseId
+    ) || null;
+}
 
-            const cases = getUserCases(
-                member.id,
-                interaction.guild.id
-            );
+function getUserCases(userId, guildId) {
+    return loadCases().filter(
+        entry =>
+            entry.userId === userId &&
+            entry.guildId === guildId
+    );
+}
 
-            if (cases.length === 0) {
-                return interaction.reply({
-                    content: `No moderation history found for ${member.tag}.`,
-                    ephemeral: true
-                });
-            }
+function addTimelineEvent(caseId, event, details) {
+    const cases = loadCases();
 
-            const description = cases
-                .slice(-10)
-                .reverse()
-                .map(entry =>
-                    `**${entry.caseId}**\n` +
-                    `Action: ${entry.action}\n` +
-                    `Reason: ${entry.violation}\n` +
-                    `Status: ${entry.status}`
-                )
-                .join('\n\n');
+    const entry = cases.find(
+        item => item.caseId === caseId
+    );
 
-            const embed = new EmbedBuilder()
-                .setColor(0xDDAF53)
-                .setTitle(`MODERATION HISTORY: ${member.tag}`)
-                .setDescription(description)
-                .setFooter({
-                    text: `Total Cases: ${cases.length} | PMC GUARDIAN BY UNO`
-                })
-                .setTimestamp();
+    if (!entry) return false;
 
-            return interaction.reply({
-                embeds: [embed],
-                ephemeral: true
-            });
+    entry.timeline.push({
+        event,
+        details,
+        timestamp: new Date().toISOString()
+    });
+
+    entry.updatedAt = new Date().toISOString();
+
+    saveCases(cases);
+    return true;
+}
+
+function updateCase(caseId, updates) {
+    const cases = loadCases();
+
+    const entry = cases.find(
+        item => item.caseId === caseId
+    );
+
+    if (!entry) return false;
+
+    const allowedFields = [
+        'status',
+        'evidence',
+        'duration'
+    ];
+
+    for (const field of allowedFields) {
+        if (Object.hasOwn(updates, field)) {
+            entry[field] = updates[field];
         }
     }
+
+    entry.updatedAt = new Date().toISOString();
+
+    saveCases(cases);
+    return true;
+}
+
+module.exports = {
+    createCase,
+    getCase,
+    getUserCases,
+    addTimelineEvent,
+    updateCase,
+    loadCases
 };
